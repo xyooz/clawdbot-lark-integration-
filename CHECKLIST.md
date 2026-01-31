@@ -1,4 +1,4 @@
-# 飞书应用配置清单及凭证表
+# 飞书应用配置清单及凭证表（长连接模式）
 
 ## 应用基本信息
 - **应用名称**: 罗伯特助理 (Robert Assistant)
@@ -18,10 +18,10 @@
 | Verification Token | VERIFICATION_TOKEN | [ ] 待填入 |
 | Encrypt Key (可选) | ENCRYPT_KEY | [ ] 待填入 |
 
-### 2. 服务器配置
+### 2. 服务器配置（长连接模式）
 | 项目 | 建议值 | 说明 |
 |------|--------|------|
-| 服务器地址 | http://your-server-ip:8080/webhook | 替换为实际服务器地址 |
+| 长连接模式 | ENABLE_LONG_CONNECTION=true | 在 .env 文件中设置 |
 | 端口 | 8080 | 可根据需要修改 |
 | IP 白名单 | 服务器公网 IP | 在飞书开放平台配置 |
 
@@ -34,11 +34,13 @@
 - [ ] `drive:drive:readonly` - 读取云空间文件
 - [ ] `drive:drive:apply` - 申请云空间权限
 
-### 4. 必需事件订阅
-请在"事件订阅"页面添加以下事件：
+### 4. 必需事件订阅（长连接模式）
+请在"事件订阅"页面：
 
-- [ ] `im.message.receive_v1` - 接收用户消息
-- [ ] `im.message.message_read_v1` - 消息已读通知
+- [ ] 选择"长连接"作为订阅方式（而非Webhook）
+- [ ] 添加事件 `im.message.receive_v1` - 接收用户消息
+- [ ] 添加事件 `im.message.message_read_v1` - 消息已读通知
+- [ ] **无需配置请求网址**（因为使用长连接模式）
 
 ### 5. 机器人配置
 - [ ] 开启机器人能力
@@ -49,7 +51,7 @@
 ## 配置完成后验证清单
 
 - [ ] 服务器服务已启动
-- [ ] Webhook 验证通过
+- [ ] 长连接服务正常运行
 - [ ] 机器人可正常接收消息
 - [ ] 机器人可正常回复消息
 - [ ] 文件上传/下载功能正常
@@ -65,16 +67,21 @@ cd /opt/clawbot-lark
 # 2. 编辑配置文件
 sudo nano .env
 
-# 3. 启动服务
+# 3. 确保配置为长连接模式
+# ENABLE_LONG_CONNECTION=true
+# EVENT_ENABLED=true
+
+# 4. 启动服务
 sudo systemctl enable clawbot-lark
 sudo systemctl start clawbot-lark
 
-# 4. 检查服务状态
+# 5. 检查服务状态
 sudo systemctl status clawbot-lark
 
-# 5. 查看实时日志
+# 6. 查看实时日志
 sudo journalctl -u clawbot-lark -f
 ```
 
 ---
 使用此清单可确保配置过程完整无遗漏。
+注意：在长连接模式下，无需配置Webhook URL，只需配置应用凭证即可。

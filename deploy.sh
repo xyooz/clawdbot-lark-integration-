@@ -41,13 +41,15 @@ fi
 # Set proper ownership and permissions
 echo "🔒 Setting permissions..."
 sudo chown -R $SERVICE_NAME:$SERVICE_NAME $SERVICE_DIR
-sudo chmod +x $SERVICE_DIR/main.go  # This might fail if it's not a binary, but that's OK
+# Find and remove any .go files that shouldn't be executable, but make the final binary executable
+sudo find $SERVICE_DIR -name "*.go" -exec chmod 644 {} \;
+sudo chmod +x $SERVICE_DIR/deploy.sh
 
 # Build the Go application
 echo "🔨 Building Go application..."
 cd $SERVICE_DIR
 export GOPATH=$(go env GOPATH)
-sudo -u $SERVICE_NAME /usr/local/go/bin/go build -o lark_integration .
+sudo -u $SERVICE_NAME go build -o lark_integration .
 
 # Create systemd service file
 echo "⚙️  Creating systemd service..."
@@ -65,6 +67,7 @@ ExecStart=$SERVICE_DIR/lark_integration
 Restart=always
 RestartSec=5
 Environment=PORT=8080
+Environment=ENABLE_LONG_CONNECTION=true
 
 # Security settings
 NoNewPrivileges=true
@@ -92,12 +95,17 @@ ENCRYPT_KEY=YOUR_ENCRYPT_KEY_HERE
 # Server Configuration
 PORT=8080
 
+# Long Connection Mode (Recommended)
+# Set to true to use long connection mode, false to use webhook mode
+ENABLE_LONG_CONNECTION=true
+EVENT_ENABLED=true
+
 # Clawdbot API Configuration
 CLAWDBOT_API_URL=http://localhost:18789/api/chat
 CLAWDBOT_API_KEY=default_key
 
 # Security Configuration
-ALLOWED_IPS=127.0.0.1,::1,119.254.0.0/16,180.163.0.0/16
+ALLOWED_IPS=127.0.0.1,::1
 RATE_LIMIT=100
 EOF
 
@@ -119,7 +127,13 @@ echo ""
 echo "5. View logs:"
 echo "   sudo journalctl -u $SERVICE_NAME -f"
 echo ""
-echo "🌐 Your service will be accessible at:"
-echo "   POST http://your-server-ip:8080/webhook"
+echo "🌐 Service Information:"
+echo "   Running in Long Connection Mode (recommended)"
+echo "   Health check: http://your-server-ip:8080/health"
+echo "   File processing: POST http://your-server-ip:8080/api/file/process"
 echo ""
-echo "⚠️  Remember to configure your Lark app with the correct webhook URL!"
+echo "⚠️  Remember to configure your Lark app for Long Connection Mode!"
+echo "   In Lark Developer Console:"
+echo "   - Enable Long Connection Mode"
+echo "   - No need to configure webhook URL in Long Connection Mode"
+echo "   - Only need to configure app credentials in .env file"

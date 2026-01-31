@@ -14,6 +14,10 @@ type Config struct {
     ClawdbotAPIKey  string
     AllowedIPs      []string
     RateLimit       int
+    // 长连接相关配置
+    EnableLongConnection bool
+    CallbackURL         string
+    EventEnabled        bool
 }
 
 func LoadConfig() *Config {
@@ -27,12 +31,22 @@ func LoadConfig() *Config {
         ClawdbotAPIKey:  getEnv("CLAWDBOT_API_KEY", "default_key"),
         AllowedIPs:      []string{"127.0.0.1", "::1"},
         RateLimit:       100,
+        EnableLongConnection: getEnvAsBool("ENABLE_LONG_CONNECTION", true),
+        CallbackURL:     getEnv("CALLBACK_URL", ""),
+        EventEnabled:    getEnvAsBool("EVENT_ENABLED", true),
     }
 }
 
 func getEnv(key, defaultValue string) string {
     if value := os.Getenv(key); value != "" {
         return value
+    }
+    return defaultValue
+}
+
+func getEnvAsBool(key string, defaultValue bool) bool {
+    if value := os.Getenv(key); value != "" {
+        return value == "true" || value == "1" || value == "yes"
     }
     return defaultValue
 }

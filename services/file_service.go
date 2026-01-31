@@ -6,8 +6,6 @@ import (
     "os/exec"
     "path/filepath"
     "strings"
-    
-    "clawdbot-lark-integration/utils"
 )
 
 // FileService handles file operations
@@ -46,7 +44,7 @@ func (fs *FileService) ProcessFile(filePath string, operation string) (string, e
 func (fs *FileService) convertFile(filePath string, tempDir string) (string, error) {
     ext := strings.ToLower(filepath.Ext(filePath))
     baseName := filepath.Base(filePath)
-    fileName := strings.TrimSuffix(baseName, ext)
+    _ = strings.TrimSuffix(baseName, ext)  // Use the variable to avoid "declared but not used" error by assigning to blank identifier
     
     // For now, return a message indicating the conversion would happen
     result := fmt.Sprintf("Would convert file: %s from %s format", baseName, ext)

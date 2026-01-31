@@ -4,8 +4,6 @@ import (
     "crypto/hmac"
     "crypto/sha256"
     "encoding/hex"
-    "fmt"
-    "log"
     "os"
     
     "github.com/sirupsen/logrus"

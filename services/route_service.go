@@ -3,11 +3,9 @@ package services
 import (
     "fmt"
     "os"
-    "os/exec"
     "path/filepath"
     "strings"
     
-    "clawdbot-lark-integration/config"
     "clawdbot-lark-integration/models"
     "clawdbot-lark-integration/utils"
 )
@@ -17,15 +15,13 @@ type RouteService struct {
     aiService    *AIService
     fileService  *FileService
     larkService  *LarkService
-    config       *config.Config
 }
 
-func NewRouteService(aiSvc *AIService, fileSvc *FileService, larkSvc *LarkService, conf *config.Config) *RouteService {
+func NewRouteService(aiSvc *AIService, fileSvc *FileService, larkSvc *LarkService) *RouteService {
     return &RouteService{
         aiService:   aiSvc,
         fileService: fileSvc,
         larkService: larkSvc,
-        config:      conf,
     }
 }
 
@@ -61,18 +57,12 @@ func (rs *RouteService) ProcessMessage(message *models.Message) (string, error) 
 // ProcessFileMessage handles file-related messages
 func (rs *RouteService) ProcessFileMessage(message *models.Message) (string, error) {
     // Extract file information from the message
-    var fileKey, fileName string
+    var fileKey string
     
     // Look for file information in the message content
     if content, ok := message.Content["file_key"]; ok {
         if fileKeyStr, ok := content.(string); ok {
             fileKey = fileKeyStr
-        }
-    }
-    
-    if content, ok := message.Content["file_name"]; ok {
-        if fileNameStr, ok := content.(string); ok {
-            fileName = fileNameStr
         }
     }
     

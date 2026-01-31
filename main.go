@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -26,7 +25,7 @@ func main() {
 	larkService := services.NewLarkService(conf)
 	aiService := services.NewAIService(conf)
 	fileService := services.NewFileService()
-	routeService := services.NewRouteService(aiService, fileService, larkService, conf)
+	routeService := services.NewRouteService(aiService, fileService, larkService)
 
 	// Initialize handlers
 	webhookHandler := handlers.NewWebhookHandler(routeService)
@@ -51,9 +50,13 @@ func main() {
 	// Apply authentication middleware globally
 	router.Use(middleware.AuthMiddleware(conf))
 
-	// Define routes
+	// Define routes - only include webhook if using webhook mode
+	if !conf.EnableLongConnection {
+		router.POST("/webhook", webhookHandler.HandleWebhook)
+	}
+	
+	// Always include health and file processing endpoints
 	router.GET("/health", healthHandler.HealthCheck)
-	router.POST("/webhook", webhookHandler.HandleWebhook)
 	router.POST("/api/file/process", fileHandler.ProcessFile)
 
 	// Create HTTP server
@@ -62,15 +65,46 @@ func main() {
 		Handler: router,
 	}
 
-	// Run server in a goroutine
-	go func() {
-		log.Printf("Starting server on port %s", conf.Port)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Failed to start server: %v", err)
-		}
-	}()
+	// Context for graceful shutdown
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// Start the appropriate mode based on configuration
+	if conf.EnableLongConnection {
+		// Start long connection service
+		longConnService := services.NewLongConnectionService(conf, routeService)
+		
+		// Run HTTP server in a goroutine for health checks and file processing
+		go func() {
+			log.Printf("Starting HTTP server on port %s for health checks and file processing", conf.Port)
+			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				log.Printf("HTTP server error: %v", err)
+			}
+		}()
+		
+		// Start long connection in main goroutine
+		log.Println("Starting long connection to Lark...")
+		go func() {
+			if err := longConnService.StartLongConnection(ctx); err != nil {
+				log.Printf("Long connection error: %v", err)
+			}
+		}()
+	} else {
+		// Run in webhook mode (traditional HTTP server)
+		go func() {
+			log.Printf("Starting webhook server on port %s", conf.Port)
+			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				log.Fatalf("Failed to start server: %v", err)
+			}
+		}()
+	}
 
 	log.Println("Server initialized successfully")
+	if conf.EnableLongConnection {
+		log.Println("Running in long connection mode")
+	} else {
+		log.Println("Running in webhook mode")
+	}
 	log.Printf("Listening on port %s", conf.Port)
 	log.Println("Press Ctrl+C to stop the server")
 
@@ -81,13 +115,15 @@ func main() {
 	log.Println("Shutting down server...")
 
 	// Create a deadline for graceful shutdown
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer shutdownCancel()
 
-	// Attempt graceful shutdown
-	if err := srv.Shutdown(ctx); err != nil {
-		log.Fatalf("Server forced to shutdown: %v", err)
+	// Attempt graceful shutdown of HTTP server
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("HTTP server shutdown error: %v", err)
 	}
+
+	cancel() // Cancel the long connection context
 
 	log.Println("Server exited")
 }

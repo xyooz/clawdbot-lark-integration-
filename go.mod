@@ -4,6 +4,7 @@ go 1.18
 
 require (
 	github.com/gin-gonic/gin v1.9.1
+	github.com/larksuite/oapi-sdk-go/v3 v3.1.0
 	github.com/sirupsen/logrus v1.9.3
 )
 

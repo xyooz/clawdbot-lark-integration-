@@ -5,7 +5,6 @@ import (
     "encoding/json"
     "fmt"
     "io"
-    "mime/multipart"
     "net/http"
     "os"
     "os/exec"
@@ -14,7 +13,6 @@ import (
     "time"
     
     "clawdbot-lark-integration/config"
-    "clawdbot-lark-integration/models"
     "clawdbot-lark-integration/utils"
 )
 

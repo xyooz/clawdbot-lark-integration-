@@ -7,14 +7,11 @@ import (
     "io"
     "mime/multipart"
     "net/http"
-    "os/exec"
     "path/filepath"
     "strings"
     "time"
     
     "clawdbot-lark-integration/config"
-    "clawdbot-lark-integration/models"
-    "clawdbot-lark-integration/utils"
 )
 
 // LarkService handles communication with Lark
@@ -35,9 +32,7 @@ func (ls *LarkService) SendMessage(chatID string, content string) error {
     // Get access token first
     accessToken, err := ls.getAccessToken()
     if err != nil {
-        utils.LogError("Failed to get access token", map[string]interface{}{
-            "error": err.Error(),
-        })
+        fmt.Printf("Failed to get access token: %v\n", err)
         return err
     }
 
